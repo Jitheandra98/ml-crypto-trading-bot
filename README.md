@@ -5,7 +5,7 @@ using ICT-style market structure (BOS / CHoCH) for trade geometry, with a
 calibrated LightGBM model predicting `P(TP-before-SL)` and an EV filter
 deciding when to act.
 
-> **Status:** Implementation complete; passing 41/41 unit tests including
+> **Status:** Implementation complete; passing 48/48 unit tests including
 > lookahead/leakage tests. **Not yet validated on real data.** Do not deploy
 > live capital before working through the going-live checklist below.
 
@@ -72,7 +72,7 @@ the plumbing works, not to demonstrate edge.
 pytest
 ```
 
-41 tests, including the critical `tests/test_lookahead.py` suite that
+48 tests, including the critical `tests/test_lookahead.py` suite that
 verifies features computed on `bars[:t+1]` match features at index `t`
 computed on the full series. **A failure here is a leakage bug — fix
 before doing anything else.**
@@ -149,6 +149,25 @@ running `LiveContext` to get real data.
 
 ---
 
+## Model lifecycle (MLOps)
+
+Training a model is half the job; the other half is knowing which model is live, why, and when it stops working.
+
+| Part | File | What it does |
+|---|---|---|
+| Experiment tracking | `trading_bot/mlops/tracking.py` | Logs every run's config, per-fold log loss / accuracy / Brier, and the model files to MLflow (SQLite backend) |
+| Registry + promotion gate | `trading_bot/mlops/registry.py` | Each trained model becomes a numbered version. It is promoted to `approved` only if it beats the current approved model's validation log loss without worse calibration; a forced promotion is labelled as such |
+| Prediction service | `trading_bot/serve/api.py` | FastAPI `/predict` (batch up to 5,000 rows) returns calibrated P(SL), P(TP), P(timeout) and expected R; `/model` shows the live version and metrics; `/reload` swaps models without a restart; latency in an `X-Inference-ms` header |
+| Drift checks | `trading_bot/mlops/drift.py` | Population Stability Index per feature (OK / WATCH / ALERT) and expected calibration error, to see when live data stops looking like training data |
+| Container + CI | `Dockerfile`, `.github/workflows/ci.yml` | Image for the prediction service; all tests on every push |
+
+```bash
+python scripts/train_model.py --bars data_store/btc_15m.parquet --model-dir model_artifacts/v_new \
+    --registry model_registry --mlflow          # train, track, register, promote if better
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+MODEL_REGISTRY=model_registry uvicorn trading_bot.serve.api:app --port 8100
+```
+
 ## Configuration
 
 `configs/default.yaml` is the single source of truth. Override per-run by
@@ -170,7 +189,7 @@ copying it and passing `--config`. Notable knobs:
 
 Before sending any real orders:
 
-- [ ] All 41 unit tests pass (`pytest`).
+- [ ] All 48 unit tests pass (`pytest`).
 - [ ] Walk-forward backtest on **out-of-sample** data shows Sharpe ≥ 1.5
       and max DD ≤ 15% over ≥ 12 months.
 - [ ] Calibration error on held-out predictions ≤ 5pp (compare predicted
@@ -216,7 +235,7 @@ trading_bot/
 │   ├── train_model.py                 # train + save artifacts
 │   ├── run_backtest.py                # backtest a saved model
 │   └── run_live.py                    # paper-trade via WebSocket
-└── tests/                             # 41 unit tests
+└── tests/                             # 48 unit tests
     ├── conftest.py
     ├── test_bar.py
     ├── test_structure.py

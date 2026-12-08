@@ -36,6 +36,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--bars", required=True, help="parquet/csv with OHLCV bars")
     p.add_argument("--config", default="configs/default.yaml")
     p.add_argument("--model-dir", required=True)
+    p.add_argument("--registry", default=None, help="also register the model here and try to promote it")
+    p.add_argument("--mlflow", action="store_true", help="log params, fold metrics and artifacts to MLflow")
     args = p.parse_args(argv)
 
     cfg = yaml.safe_load(Path(args.config).read_text())
@@ -125,6 +127,17 @@ def main(argv: list[str] | None = None) -> int:
 
     save_model(result, args.model_dir)
     log.info("Saved model artifacts to %s", args.model_dir)
+    if args.mlflow:
+        from trading_bot.mlops.tracking import log_run
+
+        log.info("MLflow run %s", log_run(result, cfg, args.model_dir))
+    if args.registry:
+        from trading_bot.mlops.registry import Registry
+
+        reg = Registry(args.registry)
+        v = reg.register(result, cfg, tags={"bars": str(bars_path)})
+        ok, why = reg.promote(v)
+        log.info("Registered v%d; promoted=%s (%s)", v, ok, why)
     return 0
 
 

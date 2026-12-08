@@ -1,7 +1,11 @@
-__pycache__/
-.DS_Store
-*.pkl
 *.db
+*.pkl
+.DS_Store
 .env
-.venv/
 .pytest_cache/
+.venv/
+__pycache__/
+mlartifacts/
+mlflow.db
+mlruns/
+model_registry/
