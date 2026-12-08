@@ -1,0 +1,7 @@
+__pycache__/
+.DS_Store
+*.pkl
+*.db
+.env
+.venv/
+.pytest_cache/

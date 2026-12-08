@@ -1,0 +1,39 @@
+[project]
+name = "trading_bot"
+version = "0.1.0"
+description = "Fully automated intraday ML trading bot — BTC/ETH 15m, structure-based, P(TP-before-SL)"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "polars>=0.20",
+    "scikit-learn>=1.4",
+    "lightgbm>=4.1",
+    "pydantic>=2.5",
+    "PyYAML>=6.0",
+    "requests>=2.31",
+    "websockets>=12.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "python-dateutil>=2.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+    "matplotlib>=3.8",
+    "optuna>=3.5",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["trading_bot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"

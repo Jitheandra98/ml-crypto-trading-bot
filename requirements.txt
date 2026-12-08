@@ -1,0 +1,18 @@
+numpy>=1.26
+pandas>=2.1
+polars>=0.20
+scikit-learn>=1.4
+lightgbm>=4.1
+pydantic>=2.5
+PyYAML>=6.0
+requests>=2.31
+websockets>=12.0
+fastapi>=0.110
+uvicorn>=0.27
+python-dateutil>=2.8
+
+# dev
+pytest>=8.0
+pytest-cov>=4.1
+matplotlib>=3.8
+optuna>=3.5

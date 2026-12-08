@@ -1,0 +1,79 @@
+# trading_bot default configuration
+# All parameters here are documented in the design spec.
+
+instrument:
+  symbol: "BTCUSDT"
+  bar_minutes: 15
+
+structure:
+  swing_left: 3   # bars left
+  swing_right: 3  # bars right (7-bar fractal total)
+  break_rule: "body"  # "wick" | "body" | "close"
+
+setups:
+  fvg:
+    enabled: true
+    min_size_atr: 0.10  # ignore micro FVGs
+  order_block:
+    enabled: true
+  liquidity_sweep:
+    enabled: true
+    min_depth_atr: 0.05
+    require_reversal: true
+
+labeling:
+  time_barrier_bars: 32   # 8h on 15m
+  sl_buffer_atr: 0.10
+  tp_buffer_atr: 0.10
+  tie_break: "sl"  # both TP and SL hit same bar -> SL wins
+
+features:
+  atr_period: 14
+  bbw_period: 20
+  realized_vol_periods: [20, 96]
+  htf_intervals: [60, 240]   # 1h, 4h equivalents in minutes
+
+model:
+  type: "lightgbm"
+  num_classes: 3   # 0=SL, 1=TP, 2=timeout
+  params:
+    objective: "multiclass"
+    num_class: 3
+    learning_rate: 0.05
+    num_leaves: 63
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 5
+    min_data_in_leaf: 50
+    lambda_l1: 0.1
+    lambda_l2: 0.1
+    verbose: -1
+  num_boost_round: 500
+  early_stopping_rounds: 50
+  cv:
+    n_folds: 6
+    embargo_bars: 32   # equal to time_barrier_bars
+    purge: true
+  calibration: "isotonic"
+
+decision:
+  ev_threshold: 0.20
+  min_predicted_p_tp: 0.45  # additional gate
+  risk_per_trade_pct: 0.005   # 0.5%
+  max_concurrent_per_symbol: 1
+
+backtest:
+  taker_fee_pct: 0.0010   # 0.10% Binance taker
+  slippage_atr_mult: 0.5
+  initial_equity: 10000.0
+
+risk:
+  daily_loss_limit_pct: 0.03   # 3%
+  consecutive_loss_limit: 5
+  rolling_dd_limit_pct: 0.10   # 10% from 30d high
+  ws_gap_seconds_limit: 300
+
+paths:
+  data_dir: "data_store"
+  model_dir: "model_artifacts"
+  log_dir: "logs"
